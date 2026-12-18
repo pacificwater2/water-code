@@ -1,58 +1,23 @@
-# Water Code Plan
+# Water Code plan
 
 ## Current milestone
 
-Build a working MVP that proves the product skeleton.
+Make long coding sessions inspectable and repeatable across the CLI and bridge. The initial runtime, project extensions, task workers and editor integration shipped in v0.1.0. See the [changelog](CHANGELOG.md) for the feature history.
 
-## Phase 1
+### Implemented on main
 
-- product blueprint
-- zero-dependency Node scaffold
-- CLI entrypoint
-- REPL
-- session persistence
-- core agent loop
-- local tools
-- planner provider
-- optional Anthropic provider
+- Separate the Anthropic message window from the saved transcript.
+- Keep native tool calls distinct from examples in answer text.
+- Reuse root project instructions and discover skills by description.
+- Verify permission outcomes, saved state and API requests with offline fixtures.
 
-## Phase 2
+### Next experiments
 
-- slash commands
-  status: completed in MVP+
-- project context loading
-  status: completed in MVP+
-- formal tool-calling protocol
-  status: completed in MVP+
-- file diff / patch utilities
-  status: completed in MVP+
-- structured tool result rendering
-  status: completed in MVP+
-- richer permission modes
-  status: completed in MVP+
+1. Replay a fixed set of read, patch and verification tasks against a pinned live model. Record task completion, repeated reads, usage, latency and unexpected file changes across trials.
+2. Compare the current window with a summary of older exchanges. Include follow-up questions that depend on facts just outside the window. Keep the summary only if those tasks improve without losing user constraints.
+3. Evaluate explicit project trust before importing plugins or launching MCP servers. Test the same project through startup, project switches and task workers.
 
-## Phase 3
+## Regression checks
 
-- custom commands
-  status: completed in MVP++
-- custom agents
-  status: completed in MVP++
-- skills
-  status: completed in MVP++
-- MCP
-  status: completed in MVP++
-- multi-agent orchestration
-  status: completed in MVP++
-- remote / bridge surfaces
-  status: completed in MVP++
-- plugins
-  status: completed in MVP++
-- background tasks
-  status: completed in MVP++
-
-## Success bar for current phase
-
-- starts locally with `node`
-- can hold a session
-- can execute at least one tool loop end-to-end
-- has a clean enough architecture to extend
+- `npm run verify -- --bridge` covers tests and CLI, adapter, provider, editor and localhost checks.
+- `npm run ship-check` also covers package installation, real Git worktrees and release metadata. Run the bridge check separately.

@@ -180,3 +180,44 @@ test("anthropic provider converts assistant tool history and tool_result blocks"
   assert.equal(result.type, "assistant");
   assert.equal(result.message, "Here is what I found.");
 });
+
+test("MCP names round-trip through native definitions, invocation and history", async t => {
+  const provider = new AnthropicProvider({ apiKey: "test", model: "test" });
+  const name = "mcp.local_echo.echo_note";
+  const messages = [{ role: "user", content: "echo" }];
+  let alias;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    const body = JSON.parse(options.body);
+    if (alias) {
+      assert.equal(body.messages[1].content[0].name, alias);
+      return createResponse({ stop_reason: "end_turn", content: [{ type: "text", text: "done" }] });
+    }
+    alias = body.tools[0].name;
+    assert.match(alias, /^[a-zA-Z0-9_-]{1,128}$/);
+    return createResponse({
+      stop_reason: "tool_use",
+      content: [{ type: "tool_use", id: "echo", name: alias, input: {} }]
+    });
+  });
+  const input = { messages, tools: [{ name }] };
+  const { toolCall } = await provider.generate(input);
+  assert.equal(toolCall.name, name);
+  messages.push({ role: "assistant", toolCall }, { role: "tool", toolCallId: "echo", content: "ok" });
+  assert.equal((await provider.generate(input)).message, "done");
+});
+
+test("incomplete, unknown and parallel tool calls fail before dispatch", async t => {
+  const provider = new AnthropicProvider({ apiKey: "test", model: "test" });
+  const valid = { type: "tool_use", name: "read_file", input: { path: "a" }, id: "call" };
+  const replies = [
+    { stop_reason: "max_tokens", content: [valid] },
+    { stop_reason: "tool_use", content: [valid, { ...valid, id: "second" }] },
+    { stop_reason: "tool_use", content: [{ ...valid, name: "unknown" }] },
+    { stop_reason: "tool_use", content: [{ ...valid, input: [] }] }
+  ];
+  t.mock.method(globalThis, "fetch", async () => createResponse(replies.shift()));
+  const input = { messages: [{ role: "user", content: "read" }], tools };
+  for (const pattern of [/max_tokens/, /2 tool calls/, /Invalid/, /Invalid/]) {
+    await assert.rejects(provider.generate(input), pattern);
+  }
+});

@@ -2,34 +2,11 @@
 
 Water Code is a terminal-first coding agent product derived from architecture research, not from direct source reuse.
 
-## Product goal
+## Runtime design
 
-Build a personal coding agent that feels like a serious terminal engineering assistant:
+Water Code uses one loop for terminal, bridge and delegated work. The session store preserves the transcript. Each provider prepares its own request, and the tool registry makes permission decisions. Keeping these responsibilities separate lets us change a context budget without changing what the user can audit on disk.
 
-- understands a repository
-- can inspect files and run commands
-- can iteratively use tools
-- keeps session state
-- can later grow into commands, skills, extensions, agents, and remote workflows
-
-## Product philosophy
-
-The MVP should preserve the strongest ideas while avoiding premature complexity.
-
-Keep:
-
-- clear entrypoint
-- REPL shell
-- agent loop
-- tool registry
-- session state
-- extension seam
-
-Delay:
-
-- complex UI
-- feature-gate explosion
-- plugin marketplace
+See [长会话与技能设计](agent-context-zh.md) for the rationale, sources and reproducible checks.
 
 ## Architecture
 
@@ -90,7 +67,7 @@ The same seam should later support:
 
 - skills or command packs
 
-## MVP interaction contract
+## Interaction contract
 
 Provider returns one of:
 
@@ -110,11 +87,19 @@ The current protocol shape is:
 
 Planner-style local providers use this JSON protocol directly. Native API providers may translate between this internal protocol and provider-native tool-use blocks.
 
+The Anthropic adapter only dispatches a single registered native tool block with the matching stop reason, a nonempty ID and object input. Text, including JSON examples, remains answer text. Incomplete and ambiguous responses raise an error. Dotted MCP names receive deterministic API aliases compatible with [Claude's name constraints](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools). Sessions, permissions and tool events retain registry names.
+
+## Message history
+
+Before an Anthropic request, count the JSON-serialized messages in UTF-16 code units. Keep the current user prompt and the newest contiguous tool pairs, then add preceding complete exchanges while they fit. The latest result can be shortened in the middle. A prompt or call that cannot fit raises an error. The provider tells the model when history is missing and emits `context.trimmed` through the loop. Use a narrower file range to recover missing lines.
+
+The default budget of 96,000 units applies to history alone. Tool definitions and system text still consume context. Other providers retain the full message list.
+
 ## Project context
 
 Water Code should know a lightweight snapshot of the current repository before it starts reasoning.
 
-The first version of the context loader should collect:
+The context loader collects the following information.
 
 - repository root
 - git presence
@@ -192,12 +177,14 @@ Project-specific skills should be loadable from disk as reusable instruction pac
 
 The current shape is:
 
-- skill files live in `.water-code/skills/`
+- single-file templates live in `.water-code/skills/`
+- directory skills in that folder and `.agents/skills/` contribute a short catalog entry until activated
+- a model can consult a listed SKILL.md through read_file without changing the selected skill set
 - multiple skills may be active at the same time
-- filename becomes the skill name
+- the filename or containing skill directory supplies the skill name
 - body text becomes an extra system-prompt block when active
 - frontmatter may describe the skill and when to use it
-- placeholders inject cwd, project summary, permission mode, active agent, and active skills
+- single-file placeholders inject cwd, project summary, permission mode, active agent, and active skills
 - runtime can switch the active skill set without restarting the app
 
 ## Plugin model
@@ -256,10 +243,6 @@ The current bridge layer should stay intentionally small:
 - remote calls reuse the same provider, permission mode, custom commands, custom agents, skills, plugins, background tasks, and MCP registry
 - the bridge is a control surface, not a second runtime implementation
 
-## Why this blueprint is practical
+## Verification
 
-It is small enough to run now, but already shaped like a real agent product. It leaves room for later features without forcing the MVP to imitate the entire Claude Code surface.
-
-## Verification stance
-
-Keep a lightweight local regression path in the repo so the product can evolve without losing the CLI, context loader, planner flow, or structured tool protocol.
+Run `npm run verify -- --bridge` to exercise local and bridge entry points, including offline provider fixtures. The fixtures inspect files after edit attempts and compare serialized model requests with saved sessions. Measure live model behavior separately before drawing conclusions about quality or cost.

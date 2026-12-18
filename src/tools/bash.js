@@ -1,17 +1,28 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { promisify } from "node:util";
 import { createToolResult } from "../core/tool-results.js";
 
 const execFileAsync = promisify(execFile);
+const shell = process.platform === "win32"
+  ? {
+      name: "Windows PowerShell",
+      file: path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+      args: ["-NoProfile", "-NonInteractive", "-Command"]
+    }
+  : existsSync("/bin/zsh")
+    ? { name: "zsh", file: "/bin/zsh", args: ["-f", "-lc"] }
+    : { name: "sh", file: "/bin/sh", args: ["-c"] };
 
 export const bashTool = {
   name: "bash",
-  description: "Run a zsh command in the current project directory.",
+  description: `Run a ${shell.name} command in the current project directory.`,
   inputHint: "{ command: string, timeoutMs?: number }",
   inputSchema: {
     type: "object",
     properties: {
-      command: { type: "string", description: "Shell command to execute with zsh -f -lc." },
+      command: { type: "string", description: "Command to execute in the project shell." },
       timeoutMs: { type: "integer", description: "Timeout in milliseconds." }
     },
     required: ["command"],
@@ -29,7 +40,8 @@ export const bashTool = {
     const timeout = Math.max(1000, Math.min(Number(input.timeoutMs || 10000), 120000));
 
     try {
-      const { stdout, stderr } = await execFileAsync("/bin/zsh", ["-f", "-lc", command], {
+      const { stdout, stderr } = await execFileAsync(shell.file, [...shell.args, command], {
+        windowsHide: true,
         cwd,
         timeout,
         maxBuffer: 1024 * 1024

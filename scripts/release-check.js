@@ -92,6 +92,8 @@ assertIncludes(tarList, "package/docs/release-playbook.md", "tarball contents");
 assertIncludes(tarList, "package/docs/github-publish-guide.md", "tarball contents");
 assertIncludes(tarList, "package/docs/github-release-v0.1.0.md", "tarball contents");
 assertIncludes(tarList, "package/docs/user-manual-zh.md", "tarball contents");
+assertIncludes(tarList, "package/docs/agent-context-zh.md", "tarball contents");
+assertIncludes(tarList, "package/src/provider/message-window.js", "tarball contents");
 
 console.log("PASS release-metadata");
 console.log("PASS release-docs");

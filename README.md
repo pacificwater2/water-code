@@ -1,36 +1,19 @@
 # Water Code
 
-Water Code is a clean-room terminal coding agent project built from architecture research on Claude Code, but intentionally re-designed as a simpler, zero-dependency Node MVP.
+Water Code is a zero-dependency terminal coding agent for Node.js 20+. Use the offline planner to try a workflow or connect Anthropic for model-driven work. The CLI, local HTTP bridge and VS Code integration share one runtime.
 
-Detailed Chinese usage guide:
+[中文使用说明](docs/user-manual-zh.md) · [长会话与技能设计](docs/agent-context-zh.md) · [Architecture](docs/water-code-blueprint.md) · [Changelog](CHANGELOG.md)
 
-- `docs/user-manual-zh.md`
-- `docs/github-publish-guide.md`
-- `docs/github-release-v0.1.0.md`
+## Current development
 
-The first version focuses on the core loop:
+- Long Anthropic conversations use a bounded message history while local sessions retain the original results.
+- Project instructions can fall back to AGENTS.md. Directory skills are discoverable by name, description and path.
+- Only native Claude tool calls can invoke tools in the Anthropic provider. JSON examples stay in the answer.
+- The shell tool uses Windows PowerShell on Windows and zsh or sh on Unix. Its registry name remains `bash`.
 
-- CLI entrypoint
-- interactive REPL
-- session persistence
-- agent loop
-- tool registry
-- pluggable providers
-- explicit permission handling for dangerous tools
+Use a trusted project directory. Startup can import project plugins and launch configured MCP processes even in read-only mode.
 
-This repo does **not** try to clone every advanced subsystem on day one. It starts with a practical minimal core that can grow into a larger product.
-
-## Why this exists
-
-The research showed that the most durable Claude Code idea is not any single hidden feature. It is the product skeleton:
-
-`main -> commands/tools -> REPL -> query loop -> state/extensions`
-
-Water Code uses that skeleton as inspiration while keeping the first implementation much smaller and easier to evolve.
-
-## MVP scope
-
-Current MVP includes:
+## Features
 
 - one-shot or interactive CLI
 - first-class slash commands
@@ -176,7 +159,7 @@ export WATER_CODE_ANTHROPIC_MODEL=...
 node ./bin/water-code.js --provider anthropic
 ```
 
-The Anthropic provider now uses native Claude tool use instead of forcing the JSON protocol path, so the same Water Code tools are exposed as first-class Claude tools when credentials are present.
+Set `WATER_CODE_MESSAGE_CHARS` to change the serialized message budget (default 96,000 UTF-16 units, minimum 1,024). System text and tool schemas are separate. Watch for `context.trimmed` in `--json --stream` output. See the [selection policy](docs/water-code-blueprint.md#message-history) for limits and recovery.
 
 Smoke check:
 
@@ -243,7 +226,7 @@ Tool results are now normalized into `title + summary + sections` before renderi
 
 ## VS Code shim
 
-Water Code now includes a minimal VS Code integration shim in [editor/vscode-water-code](/Users/waterzhou/Codex%20%20projects/Claude%20Code/water-code/editor/vscode-water-code).
+Water Code now includes a minimal VS Code integration shim in [editor/vscode-water-code](editor/vscode-water-code).
 
 It intentionally stays thin:
 
@@ -343,7 +326,15 @@ You can also start directly with `--agent reviewer`.
 
 ## Skills
 
-Water Code now loads project skills from `.water-code/skills/`.
+Water Code supports single-file templates and a subset of [Agent Skills](https://agentskills.io/specification). The first matching name wins in this order.
+
+1. `.water-code/skills/<name>.md` or `.txt`
+2. `.water-code/skills/<name>/SKILL.md`
+3. `.agents/skills/<name>/SKILL.md`
+
+Directory skills require a matching lowercase, hyphen-separated name, a single-line description and Markdown instructions. Water Code reads simple frontmatter fields. The model sees a catalog of up to 32 inactive directory skills and can read the source file on demand. Activation includes the literal body. Skill metadata never grants permissions.
+
+Single-file templates retain the following behavior.
 
 - skills are reusable instruction blocks that can be activated together
 - active skills are injected into the system prompt alongside the current agent
@@ -372,12 +363,12 @@ node ./bin/water-code.js --skill repo-cartographer --skill safe-editor
 
 ## Project instructions
 
-Water Code now loads `WATER.md` from the project root, or `.water-code/WATER.md` as a fallback.
+Water Code uses the first nonempty file in `WATER.md`, `.water-code/WATER.md`, `AGENTS.md` order. Lookup is limited to the active project root.
 
 - project instructions are injected into the system prompt before tool use
 - `/instructions` shows the currently loaded file
 - `/refresh-instructions` reloads it from disk
-- `WATER.md` is also surfaced through the bridge state payload
+- the selected instruction file is also surfaced through the bridge state payload
 
 ## Plugins
 
@@ -393,7 +384,7 @@ Built-ins:
 - `/plugins`: list loaded plugins
 - `/refresh-plugins`: reload them from disk
 
-The repo includes a working sample in [workspace-tools.js](/Users/waterzhou/Codex%20%20projects/Claude%20Code/water-code/.water-code/plugins/workspace-tools.js).
+The repo includes a working sample in [workspace-tools.js](.water-code/plugins/workspace-tools.js).
 
 ## Background tasks
 
@@ -441,7 +432,7 @@ Water Code now loads local stdio MCP servers from `.water-code/mcp.json`.
   - `/refresh-mcp`: reconnect servers and reload tools
   - `/mcp-call <server> <tool> ::: <json>`: call a discovered MCP tool directly
 
-The repo includes a working sample in [example-mcp-server.js](/Users/waterzhou/Codex%20%20projects/Claude%20Code/water-code/scripts/example-mcp-server.js) and config in [.water-code/mcp.json](/Users/waterzhou/Codex%20%20projects/Claude%20Code/water-code/.water-code/mcp.json).
+The repo includes a working sample in [example-mcp-server.js](scripts/example-mcp-server.js) and config in [.water-code/mcp.json](.water-code/mcp.json).
 
 ## Bridge
 
@@ -542,7 +533,7 @@ The report currently checks:
 - provider readiness
 - extension and MCP loading
 - recent session visibility
-- whether `WATER.md` instructions are present
+- whether project instructions are present
 
 ## Onboarding
 

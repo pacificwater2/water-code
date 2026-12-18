@@ -92,7 +92,13 @@ export class AgentLoop {
         cwd: this.cwd,
         systemPrompt: this.systemPrompt,
         tools: this.tools.describe(),
-        messages
+        messages,
+        onContextChange: details => emitEvent(onEvent, {
+          type: "context.trimmed",
+          sessionId: session.id,
+          turn,
+          ...details
+        })
       });
 
       if (response.type === "assistant") {

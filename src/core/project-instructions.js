@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const CANDIDATE_PATHS = ["WATER.md", path.join(".water-code", "WATER.md")];
+const CANDIDATE_PATHS = ["WATER.md", path.join(".water-code", "WATER.md"), "AGENTS.md"];
 
 function clampText(text, maxLength = 4000) {
   const trimmed = String(text || "").trim();

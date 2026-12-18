@@ -143,7 +143,7 @@ function formatProjectInstructions(runtime) {
     return [
       "No project instructions found.",
       "",
-      `Create ${runtime.cwd}/WATER.md or ${runtime.cwd}/.water-code/WATER.md`
+      `Create ${runtime.cwd}/WATER.md, .water-code/WATER.md or AGENTS.md`
     ].join("\n");
   }
 
@@ -299,7 +299,7 @@ function formatSkills(runtime) {
     return [
       "No project skills found.",
       "",
-      `Create Markdown or text skill files in ${runtime.cwd}/.water-code/skills/`
+      `Create Markdown or text skill files in ${runtime.cwd}/.water-code/skills/ or add .agents/skills/<name>/SKILL.md`
     ].join("\n");
   }
 
@@ -1128,7 +1128,7 @@ function createBuiltins() {
     {
       name: "instructions",
       aliases: ["project-instructions"],
-      description: "Show the loaded WATER.md project instructions",
+      description: "Show the loaded project instructions (WATER.md or AGENTS.md)",
       usage: "/instructions",
       async execute({ runtime }) {
         return {
@@ -1139,14 +1139,14 @@ function createBuiltins() {
     {
       name: "refresh-instructions",
       aliases: ["reload-instructions"],
-      description: "Reload WATER.md project instructions from disk",
+      description: "Reload project instructions (WATER.md or AGENTS.md) from disk",
       usage: "/refresh-instructions",
       async execute({ runtime }) {
         const instructions = await runtime.refreshProjectInstructions();
         return {
           output: instructions
             ? `Reloaded project instructions from ${instructions.sourcePath}.\n`
-            : "Project instructions cleared. No WATER.md file is currently loaded.\n"
+            : "Project instructions cleared. No instruction file is currently loaded.\n"
         };
       }
     },

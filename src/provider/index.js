@@ -25,7 +25,10 @@ export function createProvider(requestedName = "auto") {
 
     return new AnthropicProvider({
       apiKey,
-      model
+      model,
+      messageChars: process.env.WATER_CODE_MESSAGE_CHARS === undefined
+        ? undefined
+        : Number(process.env.WATER_CODE_MESSAGE_CHARS)
     });
   }
 

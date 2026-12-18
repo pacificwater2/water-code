@@ -146,6 +146,7 @@ export async function createRuntime(options) {
       permissionSummary: describePermissionMode(permissionMode),
       activeAgent: selectedAgent,
       activeAgentPrompt,
+      projectSkills,
       activeSkills: selectedSkills,
       activeSkillPrompts,
       activePlugins: projectPlugins,

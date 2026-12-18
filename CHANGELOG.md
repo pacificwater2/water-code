@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Bound Anthropic message history, preserve local transcripts and report trimming in streams.
+- Require native tool calls, map dotted MCP names and reject ambiguous or incomplete calls.
+- Discover directory skills and fall back to root AGENTS.md instructions.
+- Support Windows PowerShell, Unix sh fallback, CRLF templates and Windows npm verification.
+- Test session integrity, permissions and file outcomes with offline model responses.
+
 ## v0.1.0 - 2026-04-05
 
 Initial public-ready Water Code release candidate.

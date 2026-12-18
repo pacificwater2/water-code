@@ -1,3 +1,4 @@
+import { parseFrontmatter } from "../utils/frontmatter.js";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -6,46 +7,6 @@ const SUPPORTED_EXTENSIONS = new Set([".md", ".txt"]);
 
 function stripFence(text) {
   return String(text ?? "").trim();
-}
-
-function parseFrontmatter(text) {
-  const source = String(text ?? "");
-
-  if (!source.startsWith("---\n")) {
-    return {
-      attributes: {},
-      body: source
-    };
-  }
-
-  const end = source.indexOf("\n---\n", 4);
-  if (end === -1) {
-    return {
-      attributes: {},
-      body: source
-    };
-  }
-
-  const rawAttributes = source.slice(4, end).split("\n");
-  const attributes = {};
-
-  for (const line of rawAttributes) {
-    const separator = line.indexOf(":");
-    if (separator === -1) {
-      continue;
-    }
-
-    const key = line.slice(0, separator).trim();
-    const value = line.slice(separator + 1).trim();
-    if (key) {
-      attributes[key] = value;
-    }
-  }
-
-  return {
-    attributes,
-    body: source.slice(end + 5)
-  };
 }
 
 function inferDescription(body) {

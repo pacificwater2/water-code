@@ -244,7 +244,7 @@ export async function buildDoctorReport(runtime) {
       : createCheck(
           "instructions",
           "warn",
-          "No WATER.md instructions loaded for this project."
+          "No WATER.md or AGENTS.md instructions loaded for this project."
         )
   );
 

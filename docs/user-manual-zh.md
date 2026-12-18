@@ -4,6 +4,10 @@
 
 这份说明书面向“真正开始使用”的场景，不只是列参数，而是告诉你怎么安装、怎么进入项目、怎么安全修改代码、怎么切 session、怎么接 VS Code 和 bridge。
 
+需要 Node.js 20 或更高版本。请在可信项目中运行，启动时可能加载项目插件并启动 MCP 进程。Windows 上的 `/run` 使用 Windows PowerShell，Unix 上优先使用 zsh，缺少时使用 sh。
+
+项目约定按 `WATER.md`、`.water-code/WATER.md`、`AGENTS.md` 的顺序读取首个非空文件。用 `/instructions` 查看来源。
+
 ## 1. 安装方式
 
 ### 1.1 从源码目录直接运行
@@ -11,7 +15,8 @@
 适合开发和调试：
 
 ```bash
-cd /Users/waterzhou/Codex\ \ projects/Claude\ Code/water-code
+git clone https://github.com/pacificwater2/water-code.git
+cd water-code
 npm start
 ```
 
@@ -20,21 +25,18 @@ npm start
 适合你自己长期使用：
 
 ```bash
-cd /Users/waterzhou/Codex\ \ projects/Claude\ Code/water-code
+cd water-code
 npm link
 water-code --version
 ```
 
 ### 1.3 从打包产物安装
 
-当前打包产物在：
-
-`/Users/waterzhou/Codex  projects/Claude Code/water-code/dist/water-code-0.1.0.tgz`
-
-安装命令：
+在仓库根目录运行以下命令。
 
 ```bash
-npm install -g /Users/waterzhou/Codex\ \ projects/Claude\ Code/water-code/dist/water-code-0.1.0.tgz
+npm run package
+npm install -g ./dist/water-code-0.1.0.tgz
 ```
 
 安装后建议先跑：
@@ -380,7 +382,7 @@ Water Code 支持项目级扩展。
 
 目录：
 
-`.water-code/skills/`
+保留 `.water-code/skills/` 下的单文件模板。目录技能可以放在 `.water-code/skills/<name>/SKILL.md` 或 `.agents/skills/<name>/SKILL.md`。参见[示例和同名优先级](agent-context-zh.md)。
 
 查看和切换：
 
@@ -498,6 +500,8 @@ water-code --provider anthropic
 
 - 先用 `planner` 跑工作流
 - 再切 `anthropic` 做真实模型验证
+
+默认每次请求的消息历史预算为 96,000 个 UTF-16 码元，使用环境变量 `WATER_CODE_MESSAGE_CHARS` 调整。通过 `--json --stream` 查看 `context.trimmed` 事件。详见[长会话的保留规则和限制](agent-context-zh.md)。
 
 ## 14. 推荐使用套路
 

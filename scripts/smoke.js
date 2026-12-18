@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -5,6 +6,7 @@ import path from "node:path";
 import process from "node:process";
 
 const repoRoot = path.resolve(process.cwd());
+const hasGit = existsSync(path.join(repoRoot, ".git"));
 const entry = path.join(repoRoot, "bin", "water-code.js");
 const smokePatchPath = path.join(repoRoot, ".water-code-smoke.txt");
 
@@ -191,28 +193,28 @@ runCase("agent-default", ["-p", "/agent"], [
 ]);
 runCase("agent-set", ["-p", "/agent reviewer"], [
   "Active agent set to reviewer.",
-  ".water-code/agents/reviewer.md",
+  path.normalize(".water-code/agents/reviewer.md"),
 ]);
 runCase("agent-via-cli", ["--agent", "reviewer", "-p", "/agent"], [
   "Active agent: reviewer",
-  ".water-code/agents/reviewer.md",
+  path.normalize(".water-code/agents/reviewer.md"),
 ]);
 runCase("skill-default", ["-p", "/skill"], [
   "Active skills: (none)",
 ]);
 runCase("skill-set", ["-p", "/skill repo-cartographer,safe-editor"], [
   "Active skills set to repo-cartographer, safe-editor.",
-  ".water-code/skills/repo-cartographer.md",
-  ".water-code/skills/safe-editor.md",
+  path.normalize(".water-code/skills/repo-cartographer.md"),
+  path.normalize(".water-code/skills/safe-editor.md"),
 ]);
 runCase("skill-via-cli", ["--skill", "repo-cartographer", "-p", "/skill"], [
   "Active skills: repo-cartographer",
-  ".water-code/skills/repo-cartographer.md",
+  path.normalize(".water-code/skills/repo-cartographer.md"),
 ]);
 runCase("plugin-help", ["-p", "/help plugin-status"], [
   "/plugin-status",
   "Source:",
-  ".water-code/plugins/workspace-tools.js",
+  path.normalize(".water-code/plugins/workspace-tools.js"),
 ]);
 runCase("plugin-command", ["-p", "/plugin-status"], [
   "workspace-tools",
@@ -251,7 +253,7 @@ runCase("tools-include-background-tasks", ["-p", "/tools"], [
 runCase("custom-command-help", ["-p", "/help readme-snapshot"], [
   "/readme-snapshot [extra focus]",
   "Source:",
-  ".water-code/commands/readme-snapshot.md",
+  path.normalize(".water-code/commands/readme-snapshot.md"),
 ]);
 runCase("permissions-default", ["-p", "/permissions"], [
   "Permission mode: ask",
@@ -261,10 +263,10 @@ runCase("context", ["-p", "/context"], ["Project root:", "Key files:"]);
 runCase("project-current", ["-p", "/project"], ["Project root:", repoRoot]);
 runCase("project-refresh", ["-p", "/project ."], [`Project root refreshed at ${repoRoot}.`]);
 runCase("git-status", ["-p", "/git"], [
-  "No Git repository detected.",
+  hasGit ? "Repository root:" : "No Git repository detected.",
 ]);
 runCase("git-worktrees", ["-p", "/worktrees"], [
-  "No Git repository detected.",
+  hasGit ? "Git worktrees (" : "No Git repository detected.",
 ]);
 runCase("instructions", ["-p", "/instructions"], [
   "Source:",
@@ -283,7 +285,7 @@ runCase("planner-read", ["--provider", "planner", "-p", "read README.md"], [
 runCase("planner-git-status", ["--provider", "planner", "-p", "git status"], [
   "Tool result received:",
   "OK Git status",
-  "No Git repository detected.",
+  hasGit ? "Repository root:" : "No Git repository detected.",
 ]);
 runCase("custom-command-run", ["--provider", "planner", "-p", "/readme-snapshot"], [
   "Tool result received:",
@@ -293,7 +295,7 @@ runCase("planner-list", ["--provider", "planner", "-p", "list files in src"], [
   "Tool result received:",
   "OK Listed files in src",
   "Tree:",
-  "src/",
+  "src" + path.sep,
 ]);
 runCase("planner-list-background-tasks", ["--provider", "planner", "-p", "list background tasks"], [
   "Tool result received:",

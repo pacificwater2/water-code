@@ -1,4 +1,5 @@
-import { readFile, readdir } from "node:fs/promises";
+import { parseFrontmatter } from "../utils/frontmatter.js";
+import { lstat, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 const SKILL_ROOT = path.join(".water-code", "skills");
@@ -6,46 +7,6 @@ const SUPPORTED_EXTENSIONS = new Set([".md", ".txt"]);
 
 function stripFence(text) {
   return String(text ?? "").trim();
-}
-
-function parseFrontmatter(text) {
-  const source = String(text ?? "");
-
-  if (!source.startsWith("---\n")) {
-    return {
-      attributes: {},
-      body: source
-    };
-  }
-
-  const end = source.indexOf("\n---\n", 4);
-  if (end === -1) {
-    return {
-      attributes: {},
-      body: source
-    };
-  }
-
-  const rawAttributes = source.slice(4, end).split("\n");
-  const attributes = {};
-
-  for (const line of rawAttributes) {
-    const separator = line.indexOf(":");
-    if (separator === -1) {
-      continue;
-    }
-
-    const key = line.slice(0, separator).trim();
-    const value = line.slice(separator + 1).trim();
-    if (key) {
-      attributes[key] = value;
-    }
-  }
-
-  return {
-    attributes,
-    body: source.slice(end + 5)
-  };
 }
 
 function inferDescription(body) {
@@ -70,54 +31,64 @@ function interpolateTemplate(template, values) {
   });
 }
 
-export async function loadProjectSkills(cwd) {
-  const root = path.join(cwd, SKILL_ROOT);
-  let entries = [];
-
+async function loadRoot(root, skills, allowTemplates) {
+  let entries;
   try {
     entries = await readdir(root, { withFileTypes: true });
   } catch (error) {
-    if (error?.code === "ENOENT") {
-      return [];
-    }
+    if (error.code === "ENOENT") return;
     throw error;
   }
 
-  const skills = [];
+  // Prefer existing Water templates over directory skills of the same name.
+  entries.sort((a, b) => Number(b.isFile()) - Number(a.isFile()) || a.name.localeCompare(b.name));
+  for (const entry of entries) {
+    const extension = path.extname(entry.name);
+    const directory = entry.isDirectory();
+    const template = allowTemplates && entry.isFile() && SUPPORTED_EXTENSIONS.has(extension.toLowerCase());
+    if (!directory && !template) continue;
+    const name = directory ? entry.name : path.basename(entry.name, extension);
+    if (!name || skills.has(name)) continue;
 
-  for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
-    if (!entry.isFile()) {
-      continue;
+    const sourcePath = directory
+      ? path.join(root, name, "SKILL.md")
+      : path.join(root, entry.name);
+    if (directory) {
+      try {
+        if (!(await lstat(sourcePath)).isFile()) continue;
+      } catch (error) {
+        if (error.code === "ENOENT") continue;
+        throw error;
+      }
     }
-
-    const extension = path.extname(entry.name).toLowerCase();
-    if (!SUPPORTED_EXTENSIONS.has(extension)) {
-      continue;
-    }
-
-    const sourcePath = path.join(root, entry.name);
-    const raw = await readFile(sourcePath, "utf8");
-    const { attributes, body } = parseFrontmatter(raw);
-    const name = path.basename(entry.name, extension);
+    const { attributes, body } = parseFrontmatter(await readFile(sourcePath, "utf8"));
     const prompt = stripFence(body);
-
-    if (!name || !prompt) {
-      continue;
+    if (!prompt) continue;
+    if (directory) {
+      if (attributes.name !== name || !attributes.description) continue;
+      if (name.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) continue;
     }
 
-    skills.push({
+    skills.set(name, {
       name,
       description: attributes.description || inferDescription(body),
       whenToUse: attributes.whenToUse || attributes.when_to_use || "",
       prompt,
-      sourcePath
+      sourcePath,
+      directory
     });
   }
+}
 
-  return skills;
+export async function loadProjectSkills(cwd) {
+  const skills = new Map();
+  await loadRoot(path.join(cwd, SKILL_ROOT), skills, true);
+  await loadRoot(path.join(cwd, ".agents", "skills"), skills, false);
+  return [...skills.values()];
 }
 
 export function renderProjectSkillPrompt(skill, runtime) {
+  if (skill.directory) return skill.prompt;
   const activeAgent = runtime.getActiveAgent?.();
   const activeSkills = runtime.getActiveSkills?.() || [];
 

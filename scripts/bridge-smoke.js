@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import process from "node:process";
 
@@ -83,6 +84,7 @@ function runCli(args) {
   return result.stdout ?? "";
 }
 
+const hasGit = existsSync(".git");
 const child = spawn(process.execPath, [
   "./bin/water-code.js",
   "--bridge",
@@ -115,9 +117,8 @@ try {
   assertIncludes(JSON.stringify(state.state.projectSkills), "repo-cartographer", "state.projectSkills");
   assertIncludes(JSON.stringify(state.state.projectPlugins), "workspace-tools", "state.projectPlugins");
   assertIncludes(JSON.stringify(state.state.projectInstructions), "WATER.md", "state.projectInstructions");
-  assertIncludes(JSON.stringify(state.state.recentSessions), "wc-", "state.recentSessions");
   assertIncludes(JSON.stringify(state.state), "backgroundTasks", "state.backgroundTasks");
-  assertIncludes(JSON.stringify(state.state.git), "\"summary\":\"No Git repository detected.\"", "state.git");
+  assertIncludes(state.state.git.summary, hasGit ? "Git " : "No Git repository detected.", "state.git");
 
   const project = await fetchJson("/project");
   assertIncludes(project.project.cwd, process.cwd(), "project.cwd");
@@ -127,14 +128,14 @@ try {
   assertIncludes(JSON.stringify(doctor.report.checks), "\"provider\"", "doctor.checks");
 
   const git = await fetchJson("/git");
-  assertIncludes(JSON.stringify(git.git), "\"summary\":\"No Git repository detected.\"", "git.summary");
+  assertIncludes(git.git.summary, hasGit ? "Git " : "No Git repository detected.", "git.summary");
 
   const health = await fetchJson("/health");
   assertIncludes(String(health.requestTimeoutMs), "30000", "health.requestTimeoutMs");
   assertIncludes(String(health.streamHeartbeatMs), "5000", "health.streamHeartbeatMs");
 
   const worktrees = await fetchJson("/worktrees");
-  assertIncludes(JSON.stringify(worktrees.worktrees), "[]", "worktrees.empty");
+  assertIncludes(JSON.stringify(worktrees.worktrees), hasGit ? '"current":true' : "[]", "worktrees");
 
   const onboard = await fetchJson("/onboard");
   assertIncludes(onboard.report.provider, "planner", "onboard.provider");
@@ -166,6 +167,9 @@ try {
     })
   });
   assertIncludes(createdSession.session.id, "wc-", "session.create");
+
+  const afterCreate = await fetchJson("/state");
+  assertIncludes(JSON.stringify(afterCreate.state.recentSessions), createdSession.session.id, "state.recentSessions");
 
   const isolatedPrompt = await fetchJson("/prompt", {
     method: "POST",
@@ -224,7 +228,7 @@ try {
   assertIncludes(remoteProject, "Project root:", "remoteProject.output");
 
   const remoteGitCommand = runCli(["--remote-url", baseUrl, "-p", "/git"]);
-  assertIncludes(remoteGitCommand, "No Git repository detected.", "remoteGitCommand.output");
+  assertIncludes(remoteGitCommand, hasGit ? "Repository root:" : "No Git repository detected.", "remoteGitCommand.output");
 
   const remotePrompt = runCli(["--remote-url", baseUrl, "-p", "read README.md"]);
   assertIncludes(remotePrompt, "Tool result received:", "remotePrompt.output");

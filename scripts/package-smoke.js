@@ -1,3 +1,4 @@
+import { npmCommand } from "./npm.js";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
@@ -35,7 +36,7 @@ const cacheDir = path.join(prefix, ".npm-cache");
 const initRoot = await mkdtemp(path.join(os.tmpdir(), "water-code-package-init-"));
 
 try {
-  run("npm", ["install", "--prefix", prefix, tarballPath], {
+  run(...npmCommand(["install", "--prefix", prefix, tarballPath]), {
     cwd: repoRoot,
     env: createNpmEnv(cacheDir)
   });

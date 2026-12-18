@@ -702,5 +702,6 @@ Options:
 Environment:
   ANTHROPIC_API_KEY
   WATER_CODE_ANTHROPIC_MODEL
+  WATER_CODE_MESSAGE_CHARS  Anthropic history budget (default 96000, min 1024)
 `);
 }

@@ -1,41 +1,21 @@
-import { spawn } from "node:child_process";
+import { runNpmStep } from "./npm.js";
 import process from "node:process";
-
-function runStep(command, args) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
-      stdio: "inherit",
-      shell: false
-    });
-
-    child.on("error", reject);
-    child.on("exit", code => {
-      if (code === 0) {
-        resolve();
-        return;
-      }
-
-      reject(new Error(`${command} ${args.join(" ")} exited with code ${code}`));
-    });
-  });
-}
 
 async function main() {
   const includeBridge = process.argv.includes("--bridge");
   const steps = [
-    ["npm", ["test"]],
-    ["npm", ["run", "smoke"]],
-    ["npm", ["run", "provider-smoke"]],
-    ["npm", ["run", "vscode-shim-smoke"]]
+    ["test"],
+    ["run", "smoke"],
+    ["run", "provider-smoke"],
+    ["run", "vscode-shim-smoke"]
   ];
 
   if (includeBridge) {
-    steps.push(["npm", ["run", "bridge-smoke"]]);
+    steps.push(["run", "bridge-smoke"]);
   }
 
-  for (const [command, args] of steps) {
-    console.log(`\n==> ${command} ${args.join(" ")}`);
-    await runStep(command, args);
+  for (const args of steps) {
+    await runNpmStep(args);
   }
 
   if (!includeBridge) {

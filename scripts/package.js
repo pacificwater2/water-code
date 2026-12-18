@@ -1,3 +1,4 @@
+import { npmCommand } from "./npm.js";
 import { spawnSync } from "node:child_process";
 import { mkdir, rm } from "node:fs/promises";
 import os from "node:os";
@@ -29,7 +30,7 @@ export async function createPackageTarball({
   await mkdir(outputDir, { recursive: true });
   await mkdir(cacheDir, { recursive: true });
 
-  const result = spawnSync("npm", ["pack", "--json", "--pack-destination", outputDir], {
+  const result = spawnSync(...npmCommand(["pack", "--json", "--pack-destination", outputDir]), {
     cwd,
     encoding: "utf8",
     env: createNpmEnv(cacheDir)
